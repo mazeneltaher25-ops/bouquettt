@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bouquet</title>
+<style>
+body{margin:0;background:#050305;display:flex;justify-content:center}
+canvas{height:100vh;height:100dvh;max-width:100vw;object-fit:contain}
+button{position:fixed;top:10px;right:10px;padding:8px 14px;border:0;border-radius:20px;background:#c2457a;color:#fff;font-size:15px}
+</style>
+<canvas id="c" width="720" height="1280"></canvas><button id="b">✏️ اكتب كلامك</button>
+<script>
+// ===== غيّر الكلام هنا =====
+let TEXT = "كل سنة وإنتي طيبة ❤";
+// ===========================
+TEXT = new URLSearchParams(location.search).get('t') || TEXT;
+
+const x=c.getContext('2d'), T=Math.PI*2, R=Math.random, P=[];
+const layer=document.createElement('canvas'); layer.width=720; layer.height=1280;
+const lx=layer.getContext('2d'), img=lx.createImageData(720,1280), px=new Uint32Array(img.data.buffer), zb=new Float32Array(720*1280);
+function hsl(h,s,l){const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l/100-s/100*Math.min(l/100,1-l/100)*Math.max(-1,Math.min(k-3,9-k,1))))};return [f(0),f(8),f(4)]}
+function add(X,Y,Z,col,d){P.push({x:X,y:Y,z:Z,c:col,d:d+R()*.5,sx:(R()-.5)*900,sy:R()*900,sz:(R()-.5)*900})}
+
+// الورق والشريطة
+for(let i=0;i<32000;i++){const t=R(),a=R()*T,r=(285*(1-t)+55)*(1+.07*Math.sin(a*7));
+  add(Math.cos(a)*r, 470+t*320-(1-t)*45*Math.abs(Math.sin(a*3)), Math.sin(a)*r*.75, hsl(342,42,46+16*Math.abs(Math.sin(a*7))+(t<.03?22:0)), .2+(1-t))}
+for(let i=0;i<6000;i++){const t=R(),a=R()*T,r=55+t*65;add(Math.cos(a)*r,790+t*110,Math.sin(a)*r*.75,hsl(345,52,58+R()*10),0)}
+for(let i=0;i<1200;i++){const a=R()*T;add(Math.cos(a)*62,782+R()*28,Math.sin(a)*48,[240,230,226],1.2)}
+for(let i=0;i<500;i++){const t=R(),s=i%2?1:-1;add(s*(8+t*55)+R()*14,805+t*110,55,[225,212,208],1.4)}
+
+// اتجاه كل وردة على القبة
+function frame(az,el){const n=[Math.sin(az)*Math.cos(el),-Math.sin(el),Math.cos(az)*Math.cos(el)];
+  const u=[Math.cos(az),0,-Math.sin(az)];
+  const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+  return {n,u,v,o:[n[0]*225,455+n[1]*200,n[2]*190]}}
+function put(f,a,b,h,col,d){add(...[0,1,2].map(i=>f.o[i]+f.u[i]*a+f.v[i]*b+f.n[i]*h),col,d)}
+function rose(f,hue,sat,d){for(let k=0;k<20;k++){const q=k/19,ang=k*2.4;
+  for(let i=0;i<130;i++){const s=Math.sqrt(R()),w=(R()*2-1)*(1.1-.3*q)*s,rad=(10+62*q)*s,h=48-40*q*s+14*q*s*s;
+    put(f,Math.cos(ang+w)*rad,Math.sin(ang+w)*rad,h,hsl(hue,sat,26+30*s+(s>.9?14:0)+q*6),d)}}}
+function lily(f,rot,d){for(let k=0;k<6;k++){const a=rot+k*T/6;
+  for(let i=0;i<420;i++){const t=R(),u=R()*2-1,w=Math.sin(t*3.14)*28*u,r=t*105,h=55+38*t-30*t*t*t*1.6;
+    const col=Math.abs(u)>.68?[245,214,228]:(R()<.03?[110,10,50]:hsl(332,72,34+t*26-Math.abs(u)*4));
+    put(f,Math.cos(a)*r-Math.sin(a)*w,Math.sin(a)*r+Math.cos(a)*w,h+Math.abs(u)*10,col,d)}
+  for(let i=0;i<30;i++){const t=i/30;put(f,Math.cos(a+.5)*t*48,Math.sin(a+.5)*t*48,60+t*60,i>24?[200,90,30]:[205,220,160],d+.3)}}}
+const N=30;
+for(let i=0;i<N;i++){const el=Math.asin(.08+.92*(i+.5)/N),az=i*2.39996,f=frame(az,el),d=1.6+i*.07;
+  if(i%3==1)lily(f,i,d+.4); else rose(f,[345,350,38,340][i%4],i%4==2?38:45,d)}
+
+function cloud(t,ry){px.fill(0);zb.fill(-1e9);const cs=Math.cos(ry),sn=Math.sin(ry);
+  for(const p of P){let k=(t-p.d)/1.5;if(k<=0)continue;k=k>=1?1:1-(1-k)**3;
+    const X=p.sx+(p.x-p.sx)*k,Y=p.sy+(p.y-p.sy)*k,Z=p.sz+(p.z-p.sz)*k;
+    const rx=X*cs+Z*sn,rz=Z*cs-X*sn,s=1400/(1400-rz),sx=360+rx*s|0,sy=600+(Y-600)*s|0;
+    if(sx<0||sy<0||sx>715||sy>1275)continue;
+    const l=Math.max(.45,Math.min(1.12,.82+rz/700))*k,[r,g,b]=p.c;
+    const col=0xff000000|(Math.min(255,b*l)<<16)|(Math.min(255,g*l)<<8)|Math.min(255,r*l);
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++){const q=(sy+j)*720+sx+i;if(rz>zb[q]){zb[q]=rz;px[q]=col}}}
+  lx.putImageData(img,0,0);x.drawImage(layer,0,0)}
+
+function butterfly(t,ph,color){const a=t*.8+ph,bx=360+Math.cos(a)*285,by=330+Math.sin(a*2)*130,f=.25+.75*Math.abs(Math.sin(t*10+ph));
+  x.save();x.translate(bx,by);x.rotate(Math.sin(a)*.4);x.shadowColor=color;x.shadowBlur=18;x.fillStyle=color;
+  for(const s of[-1,1]){x.save();x.scale(s*f,1);x.beginPath();
+    x.moveTo(2,-4);x.bezierCurveTo(18,-48,64,-42,48,-8);x.bezierCurveTo(40,6,16,4,2,0);
+    x.bezierCurveTo(36,6,42,36,22,38);x.bezierCurveTo(8,38,4,16,2,4);x.fill();x.restore()}
+  x.shadowBlur=0;x.fillStyle='#111';x.fillRect(-2,-16,4,36);x.restore()}
+
+function message(t){const a=Math.max(0,Math.min(1,(t-4)/1.5));if(!a)return;
+  x.save();x.globalAlpha=a;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';
+  const words=TEXT.split(' '),lines=[''];x.font='bold 50px Tahoma,Arial';
+  for(const w of words){const n=(lines[lines.length-1]+' '+w).trim();
+    if(x.measureText(n).width>600&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=n}
+  lines.forEach((l,i)=>{const y=1010+i*68;x.shadowColor='#ff5fa2';x.shadowBlur=25;x.fillStyle='#fff';x.fillText(l,360,y,660);x.fillText(l,360,y,660)});
+  x.restore()}
+
+let t0=null;
+function draw(now){t0??=now;const t=(now-t0)/1000;x.fillStyle='#050305';x.fillRect(0,0,720,1280);
+  cloud(t,Math.sin(t*.45)*.7);
+  butterfly(t,0,'#2f9bef');butterfly(t,3.4,'#ff8fc4');message(t);
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+c.onclick=()=>{t0=null;b.hidden=!b.hidden};
+b.onclick=()=>{const v=prompt('اكتب كلامك',TEXT);if(v){TEXT=v;history.replaceState(null,'','?t='+encodeURIComponent(v));t0=null}};
+</script></html>
